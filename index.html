@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FASTA search simulator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#16191c);--panel:light-dark(#d5dbe0,#22272c);--panel2:light-dark(#c4ccd3,#2c3238);
+--ink:light-dark(#0b0d0f,#eef1f3);--mute:light-dark(#4a535b,#a3adb5);--line:light-dark(#c9d0d6,#353c43);
+--bar:light-dark(#5d6a75,#7f8c97);--hom:light-dark(#e8251a,#ff5a4a);--exp:light-dark(#0b0d0f,#ffffff);
+--soft:light-dark(#f1f3f5,#1d2125);--lc:light-dark(#0a8f8a,#2cc5bd);--hi:light-dark(#fff1ef,#3a1f1c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;font-weight:600;margin:0;line-height:1.1}
+button,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--hom);outline-offset:2px}
+.app{display:grid;grid-template-columns:300px minmax(0,1fr);height:100%}
+aside{background:var(--panel);padding:18px 16px 24px;overflow-y:auto;display:flex;flex-direction:column;gap:16px}
+aside h1{font-size:24px;font-weight:700}
+.sub{color:var(--mute);font-size:13px;margin-top:4px}
+.grp>label,.lab{display:block;font-size:13px;font-weight:600;margin-bottom:6px}
+.seg{display:flex;background:var(--panel2);border-radius:10px;padding:3px;gap:3px}
+.seg button{flex:1;border:0;background:none;border-radius:8px;min-height:40px;cursor:pointer;font-weight:500;font-size:13.5px;padding:4px 4px}
+.seg button[aria-pressed=true]{background:var(--bg);box-shadow:0 1px 2px #0003;font-weight:600}
+.dbs{display:flex;flex-direction:column;gap:2px}
+.db{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 8px;border:0;background:none;text-align:left;padding:4px 8px;border-radius:8px;cursor:pointer;min-height:36px}
+.db:hover{background:var(--panel2)}
+.db[aria-pressed=true]{background:var(--bg);box-shadow:0 1px 2px #0003}
+.db .n{font-size:14px;font-weight:500}
+.db .c{font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums;align-self:center}
+.db .qk{grid-column:1/-1;font-size:12px;color:var(--mute)}
+.db .b{grid-column:1/-1;height:4px;background:var(--panel2);border-radius:2px;overflow:hidden}
+.db .b i{display:block;height:100%;background:var(--ink);opacity:.7}
+.db[aria-pressed=true] .b i{background:var(--hom);opacity:1}
+.tog{display:flex;align-items:center;gap:10px;min-height:36px;font-size:14px;cursor:pointer}
+.tog input{width:20px;height:20px;accent-color:var(--hom)}
+select{width:100%;min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:0 8px;font-size:16px}
+main{display:grid;grid-template-rows:auto auto auto auto minmax(0,1fr);overflow:hidden}
+.pick{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;padding:10px 16px;background:var(--ink);color:var(--bg);font-size:14px}
+.pick.off{display:none}
+.story{background:var(--ink);color:var(--bg);padding:12px 20px;display:none;gap:12px;align-items:center;flex-wrap:wrap}
+.story.on{display:flex}
+.story .t{flex:1 1 380px;font-size:14px}
+.story b{font-family:"Inter Tight";font-weight:600}
+.story button{border:1px solid currentColor;background:none;border-radius:8px;min-height:38px;padding:0 14px;cursor:pointer;font-weight:500}
+.story button.pri{background:var(--hom);border-color:var(--hom);color:#fff}
+.ans{flex-basis:100%;font-size:14px;opacity:.9;display:none;border-top:1px solid #fff3;padding-top:8px}
+.ans.on{display:block}
+.figs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border-bottom:1px solid var(--line)}
+.fig{padding:10px 16px;border-right:1px solid var(--line)}
+.fig:last-child{border-right:0}
+.fig .k{font-size:12px;color:var(--mute)}
+.fig .v{font-family:"Inter Tight";font-weight:600;font-size:clamp(18px,2.1vw,26px);font-variant-numeric:tabular-nums;line-height:1.15}
+.fig .w{font-size:12px;color:var(--mute);min-height:17px}
+.fig .w.up{color:var(--hom)}
+.top{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:0;border-bottom:1px solid var(--line)}
+.chart{padding:10px 12px 4px 8px;position:relative}
+.chart h2{font-size:16px;padding-left:12px}
+.chart .cap{font-size:12px;color:var(--mute);padding-left:12px}
+#svg{width:100%;height:clamp(220px,36vh,380px);display:block}
+#svg text{font:12px Inter,sans-serif;fill:var(--mute)}
+#tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:6px 9px;border-radius:6px;display:none;white-space:nowrap;z-index:3}
+pre{font:12px/1.35 "JetBrains Mono",ui-monospace,monospace;margin:0;overflow:auto}
+.hdr{background:var(--soft);padding:12px 14px;border-left:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.hdr pre{white-space:pre-wrap;word-break:break-word;margin-top:6px}
+summary{cursor:pointer;font-weight:600;font-size:13px;min-height:24px}
+.key{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:12.5px;padding:2px 12px 0;color:var(--mute)}
+.key span{display:flex;align-items:center;gap:8px}
+.sw{width:14px;height:10px;border-radius:2px;display:inline-block}
+#txt{display:none;height:clamp(200px,34vh,360px);padding:4px 12px}
+.hits{overflow:auto;padding:0 0 12px}
+.hits h2{font-size:16px;padding:12px 16px 6px;position:sticky;left:0}
+.hits .cap{font-size:12px;color:var(--mute);padding:0 16px 8px}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th{position:sticky;top:0;background:var(--bg);text-align:left;font-weight:600;font-size:12px;color:var(--mute);border-bottom:1px solid var(--line);padding:6px 8px;z-index:1}
+td{padding:5px 8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+td.num,th.num{text-align:right;white-space:nowrap}
+tr.track td{background:var(--hi)}
+tr.rand td{color:var(--mute)}
+.gl{font-size:12.5px;color:var(--mute);line-height:1.3;margin-top:2px;max-width:60ch}
+.tag{font-size:11px;font-weight:600;padding:1px 6px;border-radius:4px;background:var(--hom);color:#fff;white-space:nowrap}
+.tag.no{background:var(--panel2);color:var(--ink)}
+.tag.lc{background:var(--lc)}
+.tag.miss{background:none;color:var(--hom);border:1px solid var(--hom)}
+.exps{display:flex;gap:6px;flex-wrap:wrap}
+.exp{border:1px solid color-mix(in srgb,var(--bg) 45%,transparent);background:none;color:var(--bg);border-radius:8px;padding:6px 12px;cursor:pointer;min-height:40px;font-weight:500;font-size:14px}
+.exp:hover{background:var(--hom);border-color:var(--hom);color:#fff}
+.log{border-top:1px solid var(--line);padding-top:12px}
+.log button,.btn{border:1px solid var(--ink);background:none;border-radius:8px;min-height:40px;padding:0 12px;cursor:pointer;font-weight:500}
+.note{font-size:12px;color:var(--mute)}
+#logdlg{position:fixed;inset:0;background:#0008;display:none;align-items:center;justify-content:center;z-index:9;padding:16px}
+#logdlg.on{display:flex}
+#logdlg .box{background:var(--bg);border-radius:12px;max-width:1100px;width:100%;max-height:90%;display:flex;flex-direction:column;padding:16px;gap:10px}
+#logdlg .scroll{overflow:auto}
+@media (max-width:1150px){.top{grid-template-columns:minmax(0,1fr)}.hdr{border-left:0;border-top:1px solid var(--line);padding:8px 14px}.key{flex-direction:row;flex-wrap:wrap;gap:4px 16px}.fig{padding:8px 10px}}
+@media (max-width:900px){.figs{grid-template-columns:repeat(3,minmax(0,1fr))}.fig:nth-child(3){border-right:0}.fig:nth-child(-n+3){border-bottom:1px solid var(--line)}}
+@media (max-width:860px){.app{display:block;height:auto}html,body{height:auto}main{display:block;overflow:visible}aside{overflow:visible}.hits{overflow:visible}.hits .scroll{overflow-x:auto}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:2px 0;padding-inline-start:7em;text-align:start!important}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mute);font-size:12px}.stack td:empty{display:none}.figs{grid-template-columns:repeat(2,minmax(0,1fr))}.fig{border-right:0!important;border-bottom:1px solid var(--line)}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="app">
+<aside>
+  <div>
+    <h1>FASTA search simulator</h1>
+    <div class="sub">protein::protein, like the UVA FASTA server. Every result is simulated for teaching; use the real server for your lab numbers.</div>
+  </div>
+  <div class="grp"><span class="lab">Query</span><div class="dbs" id="q"></div></div>
+  <div class="grp"><span class="lab">Database (bar = number of sequences, log scale)</span><div class="dbs" id="db"></div></div>
+  <div class="grp"><label>Scoring matrix</label><div class="seg" id="m"></div></div>
+  <div class="grp"><label>ktup</label><div class="seg" id="k"></div></div>
+  <div class="grp"><label for="ecut">Show hits with E() below</label>
+    <select id="ecut"><option value="10">10</option><option value="1">1</option><option value="0.1">0.1</option><option value="0.001">0.001</option></select></div>
+  <div>
+    <label class="tog"><input type="checkbox" id="segf" checked> Exclude low complexity (seg)</label>
+    <label class="tog"><input type="checkbox" id="logy" checked> Log-scale histogram</label>
+    <label class="tog"><input type="checkbox" id="text"> FASTA text histogram</label>
+    <label class="tog"><input type="checkbox" id="truth"> Reveal the truth (which hits are real)</label>
+  </div>
+  <div class="log">
+    <span class="lab">Results log</span>
+    <div class="note" id="logn">Every setting you try is logged, one row per search.</div>
+    <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button id="showlog">Open table</button><button id="clrlog">Clear</button></div>
+  </div>
+  <div class="note">Sizes, homolog lists and identities are approximate. Scores come from a model built on the real BLOSUM50/62/80 matrices; no sequences are aligned.</div>
+</aside>
+<main>
+  <div class="pick" id="pick"><span>Guided experiments, one parameter at a time:</span><div class="exps" id="exps"></div></div>
+  <div class="story" id="story">
+    <div class="t" id="storyt"></div>
+    <button id="sback">Back</button><button class="pri" id="snext">Next step</button><button id="sans">Check prediction</button><button id="sx" aria-label="Close experiment">Close</button>
+    <div class="ans" id="storya"></div>
+  </div>
+  <div class="figs" id="figs"></div>
+  <div class="top">
+    <div class="chart">
+      <h2 id="ctitle">Score histogram</h2>
+      <div class="key">
+        <span><i class="sw" style="background:var(--bar)"></i>observed: library sequences in each score bin</span>
+        <span><i class="sw" style="background:var(--exp);height:2px"></i>expected (*) for unrelated sequences, extreme value distribution</span>
+        <span id="khom"><i class="sw" style="background:var(--hom)"></i>true homologs</span>
+        <span id="klc"><i class="sw" style="background:var(--lc)"></i>unrelated low-complexity matches</span>
+      </div>
+      <svg id="svg" role="img" aria-label="Score histogram"></svg>
+      <pre id="txt"></pre>
+      <div id="tip"></div>
+    </div>
+    <div class="hdr">
+      <details id="hdrd" open><summary>FASTA output header</summary><pre id="hdr"></pre></details>
+    </div>
+  </div>
+  <div class="hits">
+    <h2>The best scores are</h2>
+    <div class="cap" id="hcap"></div>
+    <div class="scroll"><table class="stack" id="tbl"></table></div>
+  </div>
+</main>
+</div>
+<div id="logdlg" role="dialog" aria-modal="true" aria-labelledby="logh">
+  <div class="box">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 id="logh">Results log</h2>
+    <div style="display:flex;gap:8px"><button class="btn" id="copylog">Copy as table</button><button class="btn" id="closelog">Close</button></div></div>
+    <div class="note">Paste into Excel, Google Sheets or Word. Simulated values: compare the trends with your real server runs.</div>
+    <div class="scroll"><table id="logt"></table></div>
+  </div>
+</div>
+<script>
+{
+const D = {"grid":[0.15,0.2,0.25,0.3,0.35,0.4,0.45,0.5,0.55,0.6,0.65,0.7,0.75,0.8,0.85,0.9,0.95,1.0],"curves":{"BLOSUM50":[0.065,0.243,0.407,0.56,0.705,0.844,0.978,1.107,1.232,1.354,1.472,1.588,1.702,1.813,1.922,2.03,2.135,2.239],"BLOSUM62":[0.029,0.226,0.406,0.574,0.733,0.885,1.032,1.173,1.31,1.442,1.572,1.698,1.822,1.942,2.061,2.177,2.292,2.404],"BLOSUM80":[-0.128,0.108,0.325,0.528,0.722,0.907,1.086,1.259,1.427,1.591,1.752,1.908,2.062,2.213,2.361,2.507,2.651,2.792]},"matrices":{"BLOSUM50":{"lam":0.2318,"gap":[-10,-2],"target":25,"ms":"15:-5"},"BLOSUM62":{"lam":0.3176,"gap":[-11,-1],"target":30,"ms":"11:-4"},"BLOSUM80":{"lam":0.2259,"gap":[-10,-2],"target":50,"ms":"16:-6"}},"dbs":[{"name":"E. coli proteins","key":"ecoli","seqs":4400,"res":1360000,"kind":"single species (bacterium)"},{"name":"Yeast (S. cerevisiae)","key":"yeast","seqs":6050,"res":2930000,"kind":"single species (fungus)"},{"name":"C. elegans/Uniprot proteins","key":"celegans","seqs":19800,"res":8850000,"kind":"single species (nematode)"},{"name":"Drosophila/Uniprot proteins","key":"drosophila","seqs":13800,"res":7450000,"kind":"single species (insect)"},{"name":"Human/Uniprot proteins","key":"human","seqs":20400,"res":11400000,"kind":"single species (mammal)"},{"name":"Mouse/Uniprot ref","key":"mouse","seqs":22000,"res":11700000,"kind":"single species (mammal)"},{"name":"QFO20/Uniprot (20 proteomes)","key":"qfo20","seqs":150000,"res":62000000,"kind":"20 reference proteomes, all domains of life"},{"name":"Swissprot/Uniprot (curated)","key":"swissprot","seqs":572000,"res":207000000,"kind":"manually curated, many species"},{"name":"QFO81 uniprot/ref (81 proteomes)","key":"qfo81","seqs":1100000,"res":455000000,"kind":"81 reference proteomes, all domains of life"},{"name":"Shuffled SwissProt (control)","key":"shuffled","seqs":572000,"res":207000000,"kind":"Swiss-Prot with every sequence shuffled: NO homologs"},{"name":"full UniProtKB (not on UVA server)","key":"uniprotkb","seqs":250000000,"res":85000000000,"kind":"SwissProt + TrEMBL, mostly unreviewed"}],"queries":[{"name":"EF-1α (human EEF1A1, P68104.1, 462 aa)","short":"EF1A1_HUMAN","len":462,"kind":"human, conserved in all life","self":["Elongation factor 1-alpha 1 (EEF1A1), the query itself","Homo sapiens"],"named":{"human":[["Elongation factor 1-alpha 1 (EEF1A1)",100,462,462],["Putative elongation factor 1-alpha-like 3 (EEF1A1P5)",98,462,462],["Elongation factor 1-alpha 2 (EEF1A2)",92,462,463],["HBS1-like protein (HBS1L)",38,430,684],["eRF3a, peptide chain release factor GTP-binding subunit (GSPT1)",38,440,499],["eRF3b (GSPT2)",37,440,628],["Elongation factor Tu, mitochondrial (TUFM)",30,380,452],["Selenocysteine-specific elongation factor (EEFSEC)",27,320,596],["Eukaryotic translation initiation factor 2 subunit 3 (EIF2S3)",26,260,472],["eIF2 subunit 3B (EIF2S3B)",26,260,472],["GTP-binding protein 1 (GTPBP1)",27,300,669],["GTP-binding protein 2 (GTPBP2)",27,300,602],["Eukaryotic translation initiation factor 5B (EIF5B)",24,220,1220],["Translation factor GUF1, mitochondrial",25,200,669],["Elongation factor G, mitochondrial (GFM1)",24,200,751],["Ribosome-releasing factor 2, mitochondrial (GFM2)",23,180,779],["Elongation factor-like GTPase 1 (EFL1)",23,180,1120],["Elongation factor 2 (EEF2)",23,180,858]],"mouse":[["Elongation factor 1-alpha 1 (Eef1a1)",100,462,462],["Elongation factor 1-alpha 2 (Eef1a2)",92,462,463],["HBS1-like protein (Hbs1l)",38,430,682],["eRF3a (Gspt1)",38,440,636],["eRF3b (Gspt2)",37,440,632],["Elongation factor Tu, mitochondrial (Tufm)",30,380,452],["Selenocysteine-specific elongation factor (Eefsec)",27,320,583],["eIF2 subunit 3, X-linked (Eif2s3x)",26,260,472],["eIF2 subunit 3, Y-linked (Eif2s3y)",26,260,472],["GTP-binding protein 1 (Gtpbp1)",27,300,669],["GTP-binding protein 2 (Gtpbp2)",27,300,582],["eIF5B (Eif5b)",24,220,1216],["Elongation factor G, mitochondrial (Gfm1)",24,200,751],["Translation factor Guf1, mitochondrial",25,200,669],["Elongation factor 2 (Eef2)",23,180,858]],"celegans":[["Elongation factor 1-alpha (eft-3)",81,462,463],["Elongation factor 1-alpha (eft-4)",81,462,463],["HBS1-like protein",36,430,600],["Peptide chain release factor GTP-binding subunit (eRF3 homolog)",37,440,600],["Elongation factor Tu, mitochondrial (tufm-1)",29,370,496],["Selenocysteine-specific elongation factor",26,300,500],["eIF2 gamma subunit",26,260,472],["Elongation factor 2 (eef-2)",23,180,852]],"drosophila":[["Elongation factor 1-alpha 1 (Ef1alpha48D)",85,462,463],["Elongation factor 1-alpha 2 (Ef1alpha100E)",82,462,462],["HBS1-like protein",37,430,670],["eRF3 homolog",38,440,640],["Elongation factor Tu, mitochondrial",30,370,497],["Selenocysteine-specific elongation factor",26,300,511],["eIF2 gamma subunit",26,260,475],["Elongation factor 2 (EF2)",23,180,844]],"yeast":[["Elongation factor 1-alpha (TEF1)",81,462,458],["Elongation factor 1-alpha (TEF2)",81,462,458],["Eukaryotic peptide chain release factor GTP-binding subunit (SUP35)",38,440,685],["Elongation factor 1 alpha-like protein (HBS1)",34,420,611],["Superkiller protein 7 (SKI7)",30,380,747],["Elongation factor Tu, mitochondrial (TUF1)",30,380,437],["eIF2 gamma subunit (GCD11)",26,260,527],["Translation initiation factor eIF-5B (FUN12)",24,220,1002],["Elongation factor 2 (EFT1)",23,180,842],["Elongation factor G, mitochondrial (MEF1)",23,180,761]],"ecoli":[["Elongation factor Tu 1 (tufA)",30,390,394],["Elongation factor Tu 2 (tufB)",30,390,394],["Selenocysteine-specific elongation factor (selB)",26,250,614],["Elongation factor 4 (lepA)",25,200,599],["Large ribosomal subunit assembly factor BipA (typA)",24,180,607],["Translation initiation factor IF-2 (infB)",24,180,890],["Elongation factor G (fusA)",23,180,704],["Peptide chain release factor RF3 (prfC)",23,150,529]]},"weak":["GTP-binding protein (P-loop GTPase superfamily)",19,120],"weakCount":{"ecoli":25,"yeast":40,"celegans":70,"drosophila":65,"human":110,"mouse":110},"lowc":null,"families":[{"desc":"Elongation factor 1-alpha","pid":[82,7],"L":462,"pool":["Homo sapiens","Mus musculus","Danio rerio","Xenopus laevis","Gallus gallus","Drosophila melanogaster","Caenorhabditis elegans","Saccharomyces cerevisiae","Schizosaccharomyces pombe","Arabidopsis thaliana","Oryza sativa","Dictyostelium discoideum","Plasmodium falciparum","Trypanosoma brucei","Neurospora crassa","Candida albicans","Bos taurus","Rattus norvegicus","Chlamydomonas reinhardtii","Zea mays"],"n":{"qfo20":16,"swissprot":330,"qfo81":95,"uniprotkb":60000}},{"desc":"Elongation factor 1-alpha (archaeal)","pid":[47,3],"L":430,"pool":["Methanocaldococcus jannaschii","Sulfolobus acidocaldarius","Pyrococcus furiosus","Thermococcus kodakarensis","Halobacterium salinarum","Methanosarcina mazei","Aeropyrum pernix","Thermoplasma acidophilum"],"n":{"qfo20":3,"swissprot":95,"qfo81":12,"uniprotkb":8000}},{"desc":"eRF3 / HBS1 / SKI7 family GTPase","pid":[36,2.5],"L":430,"pool":["Homo sapiens","Mus musculus","Danio rerio","Xenopus laevis","Gallus gallus","Drosophila melanogaster","Caenorhabditis elegans","Saccharomyces cerevisiae","Schizosaccharomyces pombe","Arabidopsis thaliana","Oryza sativa","Dictyostelium discoideum","Plasmodium falciparum","Trypanosoma brucei","Neurospora crassa","Candida albicans","Bos taurus","Rattus norvegicus","Chlamydomonas reinhardtii","Zea mays"],"n":{"qfo20":18,"swissprot":60,"qfo81":80,"uniprotkb":40000}},{"desc":"Elongation factor Tu","pid":[30,1.5],"L":390,"pool":["Escherichia coli","Bacillus subtilis","Thermus thermophilus","Mycobacterium tuberculosis","Pseudomonas aeruginosa","Staphylococcus aureus","Streptomyces coelicolor","Synechocystis sp.","Chlamydia trachomatis","Thermotoga maritima","Helicobacter pylori","Vibrio cholerae","Clostridium perfringens","Deinococcus radiodurans","Rickettsia prowazekii"],"n":{"qfo20":14,"swissprot":1500,"qfo81":90,"uniprotkb":450000}},{"desc":"Selenocysteine-specific elongation factor","pid":[26,1.5],"L":300,"pool":["Homo sapiens","Mus musculus","Danio rerio","Xenopus laevis","Gallus gallus","Drosophila melanogaster","Caenorhabditis elegans","Saccharomyces cerevisiae","Schizosaccharomyces pombe","Arabidopsis thaliana","Oryza sativa","Dictyostelium discoideum","Plasmodium falciparum","Trypanosoma brucei","Neurospora crassa","Candida albicans","Bos taurus","Rattus norvegicus","Chlamydomonas reinhardtii","Zea mays","Methanocaldococcus jannaschii","Sulfolobus acidocaldarius","Pyrococcus furiosus","Thermococcus kodakarensis","Halobacterium salinarum","Methanosarcina mazei","Aeropyrum pernix","Thermoplasma acidophilum","Escherichia coli","Bacillus subtilis","Thermus thermophilus","Mycobacterium tuberculosis","Pseudomonas aeruginosa","Staphylococcus aureus","Streptomyces coelicolor","Synechocystis sp.","Chlamydia trachomatis","Thermotoga maritima","Helicobacter pylori","Vibrio cholerae","Clostridium perfringens","Deinococcus radiodurans","Rickettsia prowazekii"],"n":{"qfo20":8,"swissprot":40,"qfo81":50,"uniprotkb":100000}},{"desc":"Translation initiation factor 2 subunit gamma","pid":[26,1.5],"L":260,"pool":["Homo sapiens","Mus musculus","Danio rerio","Xenopus laevis","Gallus gallus","Drosophila melanogaster","Caenorhabditis elegans","Saccharomyces cerevisiae","Schizosaccharomyces pombe","Arabidopsis thaliana","Oryza sativa","Dictyostelium discoideum","Plasmodium falciparum","Trypanosoma brucei","Neurospora crassa","Candida albicans","Bos taurus","Rattus norvegicus","Chlamydomonas reinhardtii","Zea mays","Methanocaldococcus jannaschii","Sulfolobus acidocaldarius","Pyrococcus furiosus","Thermococcus kodakarensis","Halobacterium salinarum","Methanosarcina mazei","Aeropyrum pernix","Thermoplasma acidophilum"],"n":{"qfo20":12,"swissprot":70,"qfo81":70,"uniprotkb":40000}},{"desc":"Translational GTPase (EF-G/EF-2, IF-2/eIF5B, LepA, BipA, RF3)","pid":[23.5,1.5],"L":190,"pool":["Homo sapiens","Mus musculus","Danio rerio","Xenopus laevis","Gallus gallus","Drosophila melanogaster","Caenorhabditis elegans","Saccharomyces cerevisiae","Schizosaccharomyces pombe","Arabidopsis thaliana","Oryza sativa","Dictyostelium discoideum","Plasmodium falciparum","Trypanosoma brucei","Neurospora crassa","Candida albicans","Bos taurus","Rattus norvegicus","Chlamydomonas reinhardtii","Zea mays","Methanocaldococcus jannaschii","Sulfolobus acidocaldarius","Pyrococcus furiosus","Thermococcus kodakarensis","Halobacterium salinarum","Methanosarcina mazei","Aeropyrum pernix","Thermoplasma acidophilum","Escherichia coli","Bacillus subtilis","Thermus thermophilus","Mycobacterium tuberculosis","Pseudomonas aeruginosa","Staphylococcus aureus","Streptomyces coelicolor","Synechocystis sp.","Chlamydia trachomatis","Thermotoga maritima","Helicobacter pylori","Vibrio cholerae","Clostridium perfringens","Deinococcus radiodurans","Rickettsia prowazekii"],"n":{"qfo20":70,"swissprot":6000,"qfo81":380,"uniprotkb":2000000}},{"desc":"GTP-binding protein (P-loop GTPase superfamily)","pid":[19,1.5],"L":120,"pool":["Homo sapiens","Mus musculus","Danio rerio","Xenopus laevis","Gallus gallus","Drosophila melanogaster","Caenorhabditis elegans","Saccharomyces cerevisiae","Schizosaccharomyces pombe","Arabidopsis thaliana","Oryza sativa","Dictyostelium discoideum","Plasmodium falciparum","Trypanosoma brucei","Neurospora crassa","Candida albicans","Bos taurus","Rattus norvegicus","Chlamydomonas reinhardtii","Zea mays","Methanocaldococcus jannaschii","Sulfolobus acidocaldarius","Pyrococcus furiosus","Thermococcus kodakarensis","Halobacterium salinarum","Methanosarcina mazei","Aeropyrum pernix","Thermoplasma acidophilum","Escherichia coli","Bacillus subtilis","Thermus thermophilus","Mycobacterium tuberculosis","Pseudomonas aeruginosa","Staphylococcus aureus","Streptomyces coelicolor","Synechocystis sp.","Chlamydia trachomatis","Thermotoga maritima","Helicobacter pylori","Vibrio cholerae","Clostridium perfringens","Deinococcus radiodurans","Rickettsia prowazekii"],"n":{"qfo20":250,"swissprot":5000,"qfo81":1500,"uniprotkb":1500000}}]},{"name":"HSP70 (human HSPA8, NP_006588.1, 646 aa)","short":"HSP7C_HUMAN","len":646,"kind":"human, conserved in all life","self":["Heat shock cognate 71 kDa protein (HSPA8), the query itself","Homo sapiens"],"named":{"human":[["Heat shock cognate 71 kDa protein (HSPA8)",100,646,646],["Heat shock 70 kDa protein 1A (HSPA1A)",86,641,641],["Heat shock 70 kDa protein 1B (HSPA1B)",86,641,641],["Putative heat shock 70 kDa protein 7 (HSPA7)",85,360,367],["Heat shock 70 kDa protein 1-like (HSPA1L)",84,641,641],["Heat shock-related 70 kDa protein 2 (HSPA2)",84,639,639],["Heat shock 70 kDa protein 6 (HSPA6)",77,643,643],["Endoplasmic reticulum chaperone BiP (HSPA5)",64,640,654],["Stress-70 protein, mitochondrial (HSPA9)",51,610,679],["Heat shock 70 kDa protein 14 (HSPA14)",33,480,509],["Heat shock protein 105 kDa (HSPH1)",31,550,858],["Heat shock 70 kDa protein 4 (HSPA4)",31,550,840],["Heat shock 70 kDa protein 4L (HSPA4L)",31,550,839],["Heat shock 70 kDa protein 13 (HSPA13)",28,420,471],["Hypoxia up-regulated protein 1 (HYOU1)",25,560,999]],"mouse":[["Heat shock cognate 71 kDa protein (Hspa8)",99.5,646,646],["Heat shock 70 kDa protein 1A (Hspa1a)",85,641,641],["Heat shock 70 kDa protein 1B (Hspa1b)",85,641,642],["Heat shock 70 kDa protein 1-like (Hspa1l)",84,641,641],["Heat shock-related 70 kDa protein 2 (Hspa2)",84,633,633],["Endoplasmic reticulum chaperone BiP (Hspa5)",64,640,655],["Stress-70 protein, mitochondrial (Hspa9)",51,610,679],["Heat shock 70 kDa protein 14 (Hspa14)",33,480,509],["Heat shock protein 105 kDa (Hsph1)",31,550,858],["Heat shock 70 kDa protein 4 (Hspa4)",31,550,841],["Heat shock 70 kDa protein 4L (Hspa4l)",31,550,838],["Heat shock 70 kDa protein 13 (Hspa13)",28,420,471],["Hypoxia up-regulated protein 1 (Hyou1)",25,560,999]],"celegans":[["Heat shock 70 kDa protein A (hsp-1)",86,640,640],["Heat shock 70 kDa protein (hsp-70)",73,640,643],["Heat shock 70 kDa protein F44E5.4",70,640,643],["Heat shock 70 kDa protein F44E5.5",70,640,643],["Endoplasmic reticulum chaperone BiP homolog 3 (hsp-3)",63,640,661],["Endoplasmic reticulum chaperone BiP homolog 4 (hsp-4)",63,640,657],["Heat shock protein 70 kDa, mitochondrial (hsp-6)",51,610,657],["Heat shock protein 110 kDa homolog (hsp-110)",30,550,776],["Heat shock 70 kDa protein 13 homolog (stc-1)",28,420,446]],"drosophila":[["Heat shock 70 kDa protein cognate 4 (Hsc70-4)",82,646,649],["Heat shock 70 kDa protein cognate 1 (Hsc70-1)",75,640,641],["Heat shock 70 kDa protein cognate 2 (Hsc70-2)",72,610,616],["Heat shock 70 kDa protein Aa (Hsp70Aa)",73,640,641],["Heat shock 70 kDa protein Ab (Hsp70Ab)",73,640,642],["Heat shock 70 kDa protein Ba (Hsp70Ba)",73,640,643],["Heat shock 70 kDa protein Bb (Hsp70Bb)",73,640,643],["Heat shock protein 68 (Hsp68)",72,630,635],["Heat shock 70 kDa protein cognate 3, BiP (Hsc70-3)",64,640,656],["Heat shock 70 kDa protein cognate 5, mitochondrial (Hsc70-5)",51,610,686],["Heat shock protein 110 homolog (Hsc70Cb)",30,550,806]],"yeast":[["Heat shock protein SSA1",74,640,642],["Heat shock protein SSA2",74,640,639],["Heat shock protein SSA3",72,640,649],["Heat shock protein SSA4",72,640,642],["Endoplasmic reticulum chaperone BiP (KAR2)",63,640,682],["Ribosome-associated molecular chaperone SSB1",58,600,613],["Ribosome-associated molecular chaperone SSB2",58,600,613],["Heat shock protein SSC1, mitochondrial",50,610,654],["Heat shock protein ECM10, mitochondrial",47,600,644],["Heat shock protein SSQ1, mitochondrial",42,580,657],["Heat shock protein homolog SSE1",30,550,693],["Heat shock protein homolog SSE2",30,550,693],["Ribosome-associated complex subunit SSZ1",29,450,538],["Heat shock protein 70 homolog LHS1",25,500,881]],"ecoli":[["Chaperone protein DnaK (dnaK)",47,600,638],["Chaperone protein HscA (hscA)",40,580,616],["Chaperone protein HscC (hscC)",30,520,556],["Uncharacterized chaperone protein YegD (yegD)",27,430,450]]},"weak":["Actin-like ATPase domain-containing protein",18,150],"weakCount":{"ecoli":20,"yeast":30,"celegans":50,"drosophila":45,"human":60,"mouse":60},"lowc":null,"families":[{"desc":"Heat shock 70 kDa protein (cytosolic)","pid":[76,7],"L":640,"pool":["Homo sapiens","Mus musculus","Danio rerio","Xenopus laevis","Gallus gallus","Drosophila melanogaster","Caenorhabditis elegans","Saccharomyces cerevisiae","Schizosaccharomyces pombe","Arabidopsis thaliana","Oryza sativa","Dictyostelium discoideum","Plasmodium falciparum","Trypanosoma brucei","Neurospora crassa","Candida albicans","Bos taurus","Rattus norvegicus","Chlamydomonas reinhardtii","Zea mays"],"n":{"qfo20":40,"swissprot":300,"qfo81":180,"uniprotkb":90000}},{"desc":"Endoplasmic reticulum chaperone BiP","pid":[63,2],"L":640,"pool":["Homo sapiens","Mus musculus","Danio rerio","Xenopus laevis","Gallus gallus","Drosophila melanogaster","Caenorhabditis elegans","Saccharomyces cerevisiae","Schizosaccharomyces pombe","Arabidopsis thaliana","Oryza sativa","Dictyostelium discoideum","Plasmodium falciparum","Trypanosoma brucei","Neurospora crassa","Candida albicans","Bos taurus","Rattus norvegicus","Chlamydomonas reinhardtii","Zea mays"],"n":{"qfo20":12,"swissprot":70,"qfo81":55,"uniprotkb":25000}},{"desc":"Chaperone protein DnaK / mitochondrial HSP70","pid":[48,2.5],"L":605,"pool":["Escherichia coli","Bacillus subtilis","Thermus thermophilus","Mycobacterium tuberculosis","Pseudomonas aeruginosa","Staphylococcus aureus","Streptomyces coelicolor","Synechocystis sp.","Chlamydia trachomatis","Thermotoga maritima","Helicobacter pylori","Vibrio cholerae","Clostridium perfringens","Deinococcus radiodurans","Rickettsia prowazekii","Homo sapiens","Mus musculus","Danio rerio","Xenopus laevis","Gallus gallus","Drosophila melanogaster","Caenorhabditis elegans","Saccharomyces cerevisiae","Schizosaccharomyces pombe","Arabidopsis thaliana","Oryza sativa","Dictyostelium discoideum","Plasmodium falciparum","Trypanosoma brucei","Neurospora crassa","Candida albicans","Bos taurus","Rattus norvegicus","Chlamydomonas reinhardtii","Zea mays"],"n":{"qfo20":22,"swissprot":1400,"qfo81":110,"uniprotkb":420000}},{"desc":"Chaperone protein HscA","pid":[40,2],"L":580,"pool":["Escherichia coli","Bacillus subtilis","Thermus thermophilus","Mycobacterium tuberculosis","Pseudomonas aeruginosa","Staphylococcus aureus","Streptomyces coelicolor","Synechocystis sp.","Chlamydia trachomatis","Thermotoga maritima","Helicobacter pylori","Vibrio cholerae","Clostridium perfringens","Deinococcus radiodurans","Rickettsia prowazekii"],"n":{"qfo20":4,"swissprot":160,"qfo81":25,"uniprotkb":60000}},{"desc":"Heat shock protein 110 / GRP170 family","pid":[29,2.5],"L":550,"pool":["Homo sapiens","Mus musculus","Danio rerio","Xenopus laevis","Gallus gallus","Drosophila melanogaster","Caenorhabditis elegans","Saccharomyces cerevisiae","Schizosaccharomyces pombe","Arabidopsis thaliana","Oryza sativa","Dictyostelium discoideum","Plasmodium falciparum","Trypanosoma brucei","Neurospora crassa","Candida albicans","Bos taurus","Rattus norvegicus","Chlamydomonas reinhardtii","Zea mays"],"n":{"qfo20":25,"swissprot":45,"qfo81":110,"uniprotkb":50000}},{"desc":"HSP70-like chaperone (divergent)","pid":[27,1.5],"L":430,"pool":["Homo sapiens","Mus musculus","Danio rerio","Xenopus laevis","Gallus gallus","Drosophila melanogaster","Caenorhabditis elegans","Saccharomyces cerevisiae","Schizosaccharomyces pombe","Arabidopsis thaliana","Oryza sativa","Dictyostelium discoideum","Plasmodium falciparum","Trypanosoma brucei","Neurospora crassa","Candida albicans","Bos taurus","Rattus norvegicus","Chlamydomonas reinhardtii","Zea mays","Methanocaldococcus jannaschii","Sulfolobus acidocaldarius","Pyrococcus furiosus","Thermococcus kodakarensis","Halobacterium salinarum","Methanosarcina mazei","Aeropyrum pernix","Thermoplasma acidophilum","Escherichia coli","Bacillus subtilis","Thermus thermophilus","Mycobacterium tuberculosis","Pseudomonas aeruginosa","Staphylococcus aureus","Streptomyces coelicolor","Synechocystis sp.","Chlamydia trachomatis","Thermotoga maritima","Helicobacter pylori","Vibrio cholerae","Clostridium perfringens","Deinococcus radiodurans","Rickettsia prowazekii"],"n":{"qfo20":20,"swissprot":60,"qfo81":90,"uniprotkb":120000}},{"desc":"Actin-like ATPase domain-containing protein","pid":[18,1.5],"L":150,"pool":["Homo sapiens","Mus musculus","Danio rerio","Xenopus laevis","Gallus gallus","Drosophila melanogaster","Caenorhabditis elegans","Saccharomyces cerevisiae","Schizosaccharomyces pombe","Arabidopsis thaliana","Oryza sativa","Dictyostelium discoideum","Plasmodium falciparum","Trypanosoma brucei","Neurospora crassa","Candida albicans","Bos taurus","Rattus norvegicus","Chlamydomonas reinhardtii","Zea mays","Methanocaldococcus jannaschii","Sulfolobus acidocaldarius","Pyrococcus furiosus","Thermococcus kodakarensis","Halobacterium salinarum","Methanosarcina mazei","Aeropyrum pernix","Thermoplasma acidophilum","Escherichia coli","Bacillus subtilis","Thermus thermophilus","Mycobacterium tuberculosis","Pseudomonas aeruginosa","Staphylococcus aureus","Streptomyces coelicolor","Synechocystis sp.","Chlamydia trachomatis","Thermotoga maritima","Helicobacter pylori","Vibrio cholerae","Clostridium perfringens","Deinococcus radiodurans","Rickettsia prowazekii"],"n":{"qfo20":150,"swissprot":3000,"qfo81":900,"uniprotkb":900000}}]},{"name":"EF-Tu (E. coli tufA, NP_417798.1, 394 aa)","short":"EFTU1_ECOLI","len":394,"kind":"bacterial; EF-1α is its eukaryotic relative","self":["Elongation factor Tu 1 (tufA), the query itself","Escherichia coli"],"named":{"ecoli":[["Elongation factor Tu 1 (tufA)",100,394,394],["Elongation factor Tu 2 (tufB)",99.7,394,394],["Selenocysteine-specific elongation factor (selB)",30,280,614],["Elongation factor 4 (lepA)",27,200,599],["Translation initiation factor IF-2 (infB)",27,180,890],["Elongation factor G (fusA)",26,200,704],["Large ribosomal subunit assembly factor BipA (typA)",26,190,607],["Peptide chain release factor RF3 (prfC)",25,170,529]],"human":[["Elongation factor Tu, mitochondrial (TUFM)",55,390,452],["Elongation factor 1-alpha 1 (EEF1A1)",30,390,462],["Elongation factor 1-alpha 2 (EEF1A2)",30,390,463],["Putative elongation factor 1-alpha-like 3 (EEF1A1P5)",30,390,462],["eRF3a (GSPT1)",28,330,499],["eRF3b (GSPT2)",28,330,628],["HBS1-like protein (HBS1L)",28,300,684],["Selenocysteine-specific elongation factor (EEFSEC)",28,260,596],["Elongation factor G, mitochondrial (GFM1)",27,200,751],["Translation factor GUF1, mitochondrial",28,200,669],["eIF2 subunit 3 (EIF2S3)",26,230,472],["Eukaryotic translation initiation factor 5B (EIF5B)",25,180,1220]],"mouse":[["Elongation factor Tu, mitochondrial (Tufm)",55,390,452],["Elongation factor 1-alpha 1 (Eef1a1)",30,390,462],["Elongation factor 1-alpha 2 (Eef1a2)",30,390,463],["eRF3a (Gspt1)",28,330,636],["HBS1-like protein (Hbs1l)",28,300,682],["Selenocysteine-specific elongation factor (Eefsec)",28,260,583],["Elongation factor G, mitochondrial (Gfm1)",27,200,751],["eIF2 subunit 3, X-linked (Eif2s3x)",26,230,472]],"celegans":[["Elongation factor Tu, mitochondrial (tufm-1)",48,380,496],["Elongation factor 1-alpha (eft-3)",30,390,463],["Elongation factor 1-alpha (eft-4)",30,390,463],["eRF3 homolog",28,330,600],["eIF2 gamma subunit",26,230,472],["Elongation factor 2 (eef-2)",25,180,852]],"drosophila":[["Elongation factor Tu, mitochondrial",52,385,497],["Elongation factor 1-alpha 1 (Ef1alpha48D)",30,390,463],["Elongation factor 1-alpha 2 (Ef1alpha100E)",30,390,462],["eRF3 homolog",28,330,640],["eIF2 gamma subunit",26,230,475]],"yeast":[["Elongation factor Tu, mitochondrial (TUF1)",54,390,437],["Elongation factor 1-alpha (TEF1)",30,390,458],["Elongation factor 1-alpha (TEF2)",30,390,458],["Eukaryotic peptide chain release factor GTP-binding subunit (SUP35)",28,330,685],["Elongation factor G, mitochondrial (MEF1)",27,200,761],["eIF2 gamma subunit (GCD11)",26,230,527]]},"weak":["GTP-binding protein (P-loop GTPase superfamily)",19,120],"weakCount":{"ecoli":25,"yeast":40,"celegans":70,"drosophila":65,"human":110,"mouse":110},"lowc":null,"families":[{"desc":"Elongation factor Tu","pid":[72,9],"L":394,"pool":["Escherichia coli","Bacillus subtilis","Thermus thermophilus","Mycobacterium tuberculosis","Pseudomonas aeruginosa","Staphylococcus aureus","Streptomyces coelicolor","Synechocystis sp.","Chlamydia trachomatis","Thermotoga maritima","Helicobacter pylori","Vibrio cholerae","Clostridium perfringens","Deinococcus radiodurans","Rickettsia prowazekii"],"n":{"qfo20":14,"swissprot":1500,"qfo81":90,"uniprotkb":450000}},{"desc":"Elongation factor Tu, mitochondrial/chloroplastic","pid":[55,4],"L":390,"pool":["Homo sapiens","Mus musculus","Danio rerio","Xenopus laevis","Gallus gallus","Drosophila melanogaster","Caenorhabditis elegans","Saccharomyces cerevisiae","Schizosaccharomyces pombe","Arabidopsis thaliana","Oryza sativa","Dictyostelium discoideum","Plasmodium falciparum","Trypanosoma brucei","Neurospora crassa","Candida albicans","Bos taurus","Rattus norvegicus","Chlamydomonas reinhardtii","Zea mays"],"n":{"qfo20":10,"swissprot":60,"qfo81":60,"uniprotkb":30000}},{"desc":"Elongation factor 1-alpha (archaeal)","pid":[33,2],"L":390,"pool":["Methanocaldococcus jannaschii","Sulfolobus acidocaldarius","Pyrococcus furiosus","Thermococcus kodakarensis","Halobacterium salinarum","Methanosarcina mazei","Aeropyrum pernix","Thermoplasma acidophilum"],"n":{"qfo20":3,"swissprot":95,"qfo81":12,"uniprotkb":8000}},{"desc":"Elongation factor 1-alpha","pid":[30,1.5],"L":390,"pool":["Homo sapiens","Mus musculus","Danio rerio","Xenopus laevis","Gallus gallus","Drosophila melanogaster","Caenorhabditis elegans","Saccharomyces cerevisiae","Schizosaccharomyces pombe","Arabidopsis thaliana","Oryza sativa","Dictyostelium discoideum","Plasmodium falciparum","Trypanosoma brucei","Neurospora crassa","Candida albicans","Bos taurus","Rattus norvegicus","Chlamydomonas reinhardtii","Zea mays"],"n":{"qfo20":16,"swissprot":330,"qfo81":95,"uniprotkb":60000}},{"desc":"Selenocysteine-specific elongation factor","pid":[29,1.5],"L":270,"pool":["Homo sapiens","Mus musculus","Danio rerio","Xenopus laevis","Gallus gallus","Drosophila melanogaster","Caenorhabditis elegans","Saccharomyces cerevisiae","Schizosaccharomyces pombe","Arabidopsis thaliana","Oryza sativa","Dictyostelium discoideum","Plasmodium falciparum","Trypanosoma brucei","Neurospora crassa","Candida albicans","Bos taurus","Rattus norvegicus","Chlamydomonas reinhardtii","Zea mays","Methanocaldococcus jannaschii","Sulfolobus acidocaldarius","Pyrococcus furiosus","Thermococcus kodakarensis","Halobacterium salinarum","Methanosarcina mazei","Aeropyrum pernix","Thermoplasma acidophilum","Escherichia coli","Bacillus subtilis","Thermus thermophilus","Mycobacterium tuberculosis","Pseudomonas aeruginosa","Staphylococcus aureus","Streptomyces coelicolor","Synechocystis sp.","Chlamydia trachomatis","Thermotoga maritima","Helicobacter pylori","Vibrio cholerae","Clostridium perfringens","Deinococcus radiodurans","Rickettsia prowazekii"],"n":{"qfo20":8,"swissprot":40,"qfo81":50,"uniprotkb":100000}},{"desc":"eRF3 / HBS1 / SKI7 family GTPase","pid":[28,1.5],"L":320,"pool":["Homo sapiens","Mus musculus","Danio rerio","Xenopus laevis","Gallus gallus","Drosophila melanogaster","Caenorhabditis elegans","Saccharomyces cerevisiae","Schizosaccharomyces pombe","Arabidopsis thaliana","Oryza sativa","Dictyostelium discoideum","Plasmodium falciparum","Trypanosoma brucei","Neurospora crassa","Candida albicans","Bos taurus","Rattus norvegicus","Chlamydomonas reinhardtii","Zea mays"],"n":{"qfo20":18,"swissprot":60,"qfo81":80,"uniprotkb":40000}},{"desc":"Translational GTPase (EF-G/EF-2, IF-2/eIF5B, LepA, BipA, RF3)","pid":[25.5,1.5],"L":190,"pool":["Homo sapiens","Mus musculus","Danio rerio","Xenopus laevis","Gallus gallus","Drosophila melanogaster","Caenorhabditis elegans","Saccharomyces cerevisiae","Schizosaccharomyces pombe","Arabidopsis thaliana","Oryza sativa","Dictyostelium discoideum","Plasmodium falciparum","Trypanosoma brucei","Neurospora crassa","Candida albicans","Bos taurus","Rattus norvegicus","Chlamydomonas reinhardtii","Zea mays","Methanocaldococcus jannaschii","Sulfolobus acidocaldarius","Pyrococcus furiosus","Thermococcus kodakarensis","Halobacterium salinarum","Methanosarcina mazei","Aeropyrum pernix","Thermoplasma acidophilum","Escherichia coli","Bacillus subtilis","Thermus thermophilus","Mycobacterium tuberculosis","Pseudomonas aeruginosa","Staphylococcus aureus","Streptomyces coelicolor","Synechocystis sp.","Chlamydia trachomatis","Thermotoga maritima","Helicobacter pylori","Vibrio cholerae","Clostridium perfringens","Deinococcus radiodurans","Rickettsia prowazekii"],"n":{"qfo20":70,"swissprot":6000,"qfo81":380,"uniprotkb":2000000}},{"desc":"GTP-binding protein (P-loop GTPase superfamily)","pid":[19,1.5],"L":120,"pool":["Homo sapiens","Mus musculus","Danio rerio","Xenopus laevis","Gallus gallus","Drosophila melanogaster","Caenorhabditis elegans","Saccharomyces cerevisiae","Schizosaccharomyces pombe","Arabidopsis thaliana","Oryza sativa","Dictyostelium discoideum","Plasmodium falciparum","Trypanosoma brucei","Neurospora crassa","Candida albicans","Bos taurus","Rattus norvegicus","Chlamydomonas reinhardtii","Zea mays","Methanocaldococcus jannaschii","Sulfolobus acidocaldarius","Pyrococcus furiosus","Thermococcus kodakarensis","Halobacterium salinarum","Methanosarcina mazei","Aeropyrum pernix","Thermoplasma acidophilum","Escherichia coli","Bacillus subtilis","Thermus thermophilus","Mycobacterium tuberculosis","Pseudomonas aeruginosa","Staphylococcus aureus","Streptomyces coelicolor","Synechocystis sp.","Chlamydia trachomatis","Thermotoga maritima","Helicobacter pylori","Vibrio cholerae","Clostridium perfringens","Deinococcus radiodurans","Rickettsia prowazekii"],"n":{"qfo20":250,"swissprot":5000,"qfo81":1500,"uniprotkb":1500000}}]},{"name":"Orphan: yeast MDF1 (YCL058C, NP_009873.1, 152 aa)","short":"MDF1_YEAST","len":152,"kind":"de novo gene, found only in S. cerevisiae","self":["Fyv5p / MDF1 (YCL058C), the query itself","Saccharomyces cerevisiae"],"named":{"yeast":[["Fyv5p / MDF1 (YCL058C), the query itself",100,152,152]]},"weak":null,"weakCount":{},"lowc":null,"families":[{"desc":"MDF1 (another S. cerevisiae strain)","pid":[98.5,1.0],"L":152,"pool":["Saccharomyces cerevisiae"],"n":{"uniprotkb":60}},{"desc":"Truncated MDF1-like ORF","pid":[55,4],"L":60,"pool":["Saccharomyces mikatae","Saccharomyces bayanus"],"n":{"uniprotkb":2}}]},{"name":"Low complexity: human MED15 (NP_001003891.1, 788 aa)","short":"MED15_HUMAN","len":788,"kind":"human; long glutamine-rich, disordered regions","self":["Mediator subunit 15 (MED15), the query itself","Homo sapiens"],"named":{"human":[["Mediator of RNA polymerase II transcription subunit 15 (MED15), the query itself",100,788,788]],"mouse":[["Mediator of RNA polymerase II transcription subunit 15 (Med15)",88,780,789]],"drosophila":[["Mediator of RNA polymerase II transcription subunit 15 (MED15), KIX domain",33,110,749]],"celegans":[["Mediator of RNA polymerase II transcription subunit 15 (mdt-15), KIX domain",28,90,779]]},"weak":null,"weakCount":{},"lowc":{"frac":0.005,"shift_min":10,"shift_mean":40},"families":[{"desc":"Mediator of RNA polymerase II transcription subunit 15 (vertebrate)","pid":[78,5],"L":770,"pool":["Mus musculus","Rattus norvegicus","Bos taurus","Gallus gallus","Xenopus laevis","Danio rerio","Sus scrofa"],"n":{"qfo20":4,"swissprot":6,"qfo81":20,"uniprotkb":3000}},{"desc":"Mediator subunit 15, KIX domain (invertebrate)","pid":[31,3],"L":105,"pool":["Drosophila melanogaster","Caenorhabditis elegans","Apis mellifera","Nematostella vectensis","Strongylocentrotus purpuratus"],"n":{"qfo20":3,"swissprot":4,"qfo81":12,"uniprotkb":4000}}]}],"all":["Homo sapiens","Mus musculus","Danio rerio","Xenopus laevis","Gallus gallus","Drosophila melanogaster","Caenorhabditis elegans","Saccharomyces cerevisiae","Schizosaccharomyces pombe","Arabidopsis thaliana","Oryza sativa","Dictyostelium discoideum","Plasmodium falciparum","Trypanosoma brucei","Neurospora crassa","Candida albicans","Bos taurus","Rattus norvegicus","Chlamydomonas reinhardtii","Zea mays","Methanocaldococcus jannaschii","Sulfolobus acidocaldarius","Pyrococcus furiosus","Thermococcus kodakarensis","Halobacterium salinarum","Methanosarcina mazei","Aeropyrum pernix","Thermoplasma acidophilum","Escherichia coli","Bacillus subtilis","Thermus thermophilus","Mycobacterium tuberculosis","Pseudomonas aeruginosa","Staphylococcus aureus","Streptomyces coelicolor","Synechocystis sp.","Chlamydia trachomatis","Thermotoga maritima","Helicobacter pylori","Vibrio cholerae","Clostridium perfringens","Deinococcus radiodurans","Rickettsia prowazekii"],"euk":["Homo sapiens","Mus musculus","Danio rerio","Xenopus laevis","Gallus gallus","Drosophila melanogaster","Caenorhabditis elegans","Saccharomyces cerevisiae","Schizosaccharomyces pombe","Arabidopsis thaliana","Oryza sativa","Dictyostelium discoideum","Plasmodium falciparum","Trypanosoma brucei","Neurospora crassa","Candida albicans","Bos taurus","Rattus norvegicus","Chlamydomonas reinhardtii","Zea mays"],"rnd":["Uncharacterized protein","Zinc finger protein","Transmembrane protein","ABC transporter permease","Putative membrane protein","Coiled-coil domain-containing protein","Leucine-rich repeat protein","Serine/threonine-protein kinase","Short-chain dehydrogenase","Glycosyltransferase","Hypothetical protein","Kinesin-like protein","Ankyrin repeat protein","Transcriptional regulator","WD repeat-containing protein","Collagen alpha chain"],"bias":["Proline-rich protein","Mucin-like protein","Glutamine-rich protein","Mediator complex subunit","Formin-like protein","Collagen alpha chain","Polyglutamine-binding protein","Proline-rich transmembrane protein","Serine/arginine repetitive matrix protein","Zinc finger homeobox protein","Nuclear receptor coactivator","Huntingtin-interacting protein"],"org":{"ecoli":"Escherichia coli","yeast":"Saccharomyces cerevisiae","celegans":"Caenorhabditis elegans","drosophila":"Drosophila melanogaster","human":"Homo sapiens","mouse":"Mus musculus"},"gloss":[["the query itself","The query sequence itself: the self-match."],["EEF1A1P5|alpha-like 3","Nearly identical copy of EF-1α, from a retrotransposed pseudogene."],["Tu, mitochondrial|TUFM|tufm-1|TUF1|mitochondrial/chloroplastic","Mitochondrial EF-Tu. Mitochondria descend from bacteria, so this is EF-Tu's closest relative in eukaryotes."],["Elongation factor Tu|tufA|tufB","EF-Tu: brings aminoacyl-tRNAs to the bacterial ribosome. The bacterial counterpart of EF-1α."],["Elongation factor 1-alpha|Ef1alpha|eft-3|eft-4|TEF1|TEF2","EF-1α: brings aminoacyl-tRNAs to the ribosome in eukaryotes and archaea."],["lepA|Elongation factor 4|GUF1","EF4 (LepA): GTPase that can back-translocate a stalled ribosome."],["infB|IF-2|EIF5B|eIF-5B|FUN12","IF2 / eIF5B: initiation factor that brings the initiator tRNA onto the ribosome."],["fusA|Elongation factor G|GFM1|GFM2|Ribosome-releasing|Elongation factor 2|eef-2|EFT1|MEF1|EFL1|EF-G/EF-2","EF-G / EF-2 family: moves the ribosome along the mRNA (translocation) or releases it."],["selB|Selenocysteine-specific","SelB / EEFSEC: delivers selenocysteine-tRNA to the ribosome."],["typA|BipA","BipA (TypA): GTPase involved in ribosome assembly."],["eRF3|GSPT|SUP35|peptide chain release factor GTP","eRF3: GTPase partner of the release factor in translation termination; has an EF-1α-like domain."],["prfC|release factor RF3","RF3: recycles release factors after translation termination."],["HBS1|SKI7","HBS1 / SKI7: eRF3-like GTPases in mRNA quality control."],["eIF2|EIF2S3|GCD11|subunit gamma|gamma subunit","eIF2γ: GTPase subunit of eIF2, which brings the initiator tRNA in eukaryotes."],["GTPBP1|GTPBP2|GTP-binding protein [12]","GTPBP1/2: translational GTPases related to EF-1α."],["Translational GTPase","Translation factors that share the GTP-binding domain with EF-1α."],["P-loop GTPase","Shares only the general GTP-binding (P-loop) fold."],["BiP|HSPA5|KAR2|hsp-3|hsp-4|Hsc70-3","BiP: the HSP70 of the endoplasmic reticulum."],["Stress-70|HSPA9|Hspa9|hsp-6|Hsc70-5|SSC1|ECM10|SSQ1|mitochondrial HSP70|70 kDa, mitochondrial","Mitochondrial HSP70 (mortalin), descended from bacterial DnaK."],["DnaK","DnaK: the bacterial HSP70."],["HscA","HscA: specialized bacterial HSP70 for iron-sulfur cluster assembly."],["HscC|YegD|divergent","Divergent member of the HSP70 family."],["Hypoxia up-regulated|HYOU1|LHS1","GRP170 (HYOU1): HSP110-like chaperone of the endoplasmic reticulum."],["105 kDa|HSPH1|Hsph1|HSPA4|Hspa4|HSP110|110 kDa|protein 110|SSE1|SSE2|Hsc70Cb","HSP110: distant HSP70 relative that acts as a nucleotide exchange factor for HSP70."],["HSPA14|Hspa14|HSPA13|Hspa13|stc-1|SSZ1","Divergent member of the HSP70 family."],["SSB1|SSB2|Ribosome-associated molecular chaperone","SSB: ribosome-associated HSP70 that helps fold new proteins."],["Heat shock|Hsc70|Hsp70|Hsp68|HSPA|Hspa|SSA[1-4]|hsp-1|hsp-70|F44E5","Cytosolic HSP70: chaperone that helps proteins fold. Heat-inducible and constitutive (cognate) forms."],["Actin-like ATPase","Shares only the actin-like ATPase fold with HSP70."],["MDF1|Fyv5","MDF1: a de novo gene born from non-coding DNA in S. cerevisiae."],["Truncated MDF1","Short ORF in a close Saccharomyces relative, related to MDF1's origin."],["KIX domain","Only MED15's KIX domain (it binds transcription activators) is conserved this far."],["MED15|Med15|subunit 15","MED15: Mediator subunit that binds transcription activators; long glutamine-rich disordered regions."]]};
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LN2 = Math.log(2), EUL = 0.5772156649, GF = 0.85, KG = 0.04;
+const BETA = 10*Math.sqrt(6)/Math.PI, MU = 50 - EUL*BETA;
+const EDGES = []; for (let e = 20; e <= 120; e += 2) EDGES.push(e);
+const LABELS = ['<20', ...EDGES.slice(1).map(String), '>120'];
+const NB = LABELS.length;
+
+// ---------- random numbers ----------
+function hashStr(s){let h=2166136261>>>0;for(const c of s){h^=c.codePointAt(0);h=Math.imul(h,16777619)>>>0}return h}
+function RNG(seed){let a=seed>>>0;const r=()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296};
+  let spare=null;
+  r.norm=(m=0,s=1)=>{if(spare!==null){const v=spare;spare=null;return m+s*v}let u=0,v=0;while(u===0)u=r();v=r();const R=Math.sqrt(-2*Math.log(u));spare=R*Math.sin(2*Math.PI*v);return m+s*R*Math.cos(2*Math.PI*v)};
+  r.exp=()=>-Math.log(1-r());
+  r.int=(a,b)=>a+Math.floor(r()*(b-a));
+  r.binom=(n,p)=>{if(n<=0||p<=0)return 0;if(p>=1)return n;if(n<40){let k=0;for(let i=0;i<n;i++)if(r()<p)k++;return k}
+    const mean=n*p;if(mean<30){let L=Math.exp(-mean),k=0,q=1;do{k++;q*=r()}while(q>L);return Math.min(n,k-1)}
+    return Math.max(0,Math.min(n,Math.round(r.norm(mean,Math.sqrt(mean*(1-p))))))};
+  return r}
+
+// ---------- statistics ----------
+const pGreater = z => -Math.expm1(-Math.exp(-(z-MU)/BETA));
+const zFromP = p => {p=Math.min(Math.max(p,1e-300),1-1e-12);return MU-BETA*Math.log(-Math.log1p(-p))};
+const binOf = z => {let i=0;while(i<EDGES.length&&EDGES[i]<z)i++;return i};
+const binProbs = (()=>{const cdf=EDGES.map(e=>1-pGreater(e));const p=[];let prev=0;for(const c of cdf){p.push(c-prev);prev=c}p.push(1-prev);return p})();
+
+function bpp(m,p){const y=D.curves[m],g=D.grid;if(p<g[0])return y[0]+(y[1]-y[0])/0.05*(p-g[0]);if(p>=g[g.length-1])return y[y.length-1];
+  let i=Math.floor((p-g[0])/0.05+1e-9);const t=(p-g[i])/(g[i+1]-g[i]);return y[i]+t*(y[i+1]-y[i])}
+
+function scoreOne(pid,L,m,ktup,r){
+  const p=pid/100,f=0.4,d=Math.min(0.08,0.15*(1-p)),pc=Math.min(1,p+d),pr=Math.max(0.06,p-d*f/(1-f));
+  const Lc=f*L,Lr=(1-f)*L;let tot=0,cl=0,id=0;
+  for(const [Lz,pz] of [[Lc,pc],[Lr,pr]]){const s=bpp(m,pz),cov=1/(1+Math.exp(-(s-0.35)/0.08));tot+=Lz*cov*Math.max(s,0);cl+=Lz*cov;id+=Lz*cov*pz}
+  const M=D.matrices[m],lg=GF*M.lam,gb=(-M.gap[0]-3*M.gap[1])*lg/LN2;
+  let bits=GF*tot-0.035*(1-p)*cl*gb;
+  bits=bits*Math.exp(r.norm(0,0.005+0.04*(1-p)))+r.norm(0,2);
+  const seed=ktup===2?Lc*pc*pc/9:Lc*pc/9;const found=r()<1-Math.exp(-(seed**2));
+  if(!found)bits*=0.3+0.25*r();
+  return {bits:Math.max(bits,5),ov:Math.max(Math.round(cl),20),pct:Math.round(1000*id/Math.max(cl,1))/10,found}}
+
+const toRaw=(bits,m)=>Math.round((bits*LN2+Math.log(KG))/(GF*D.matrices[m].lam));
+const pairP=(bits,q,s)=>Math.min(1,KG*q*s*Math.pow(2,-bits));
+const clip=(x,a,b)=>Math.min(b,Math.max(a,x));
+
+// ---------- the search ----------
+const CAP=20000;
+function simulate(qi,di,m,ktup,seg){
+  const Q=D.queries[qi],db=D.dbs[di],key=db.key,qlen=Q.len,lowc=Q.lowc;
+  const r=RNG(hashStr(`${Q.name}|${db.name}|${m}|${ktup}|${lowc?seg:''}`));
+  const H=[]; // {desc,org|pool,pid,L,slen,w}
+  if(D.org[key]){
+    for(const [d,p,L,s] of (Q.named[key]||[]))H.push({desc:d,org:D.org[key],pid:p,L,slen:s,w:1});
+    const nw=Q.weakCount[key]||0;if(nw){const [wd,wp,wl]=Q.weak;for(let i=0;i<nw;i++)H.push({desc:wd,org:D.org[key],pid:r.norm(wp,1.5),L:Math.max(60,r.norm(wl,20)),slen:r.int(180,700),w:1})}
+  } else if(key!=='shuffled'){
+    if(Q.self)H.push({desc:Q.self[0],org:Q.self[1],pid:100,L:qlen,slen:qlen,w:1});
+    for(const f of Q.families){const n=f.n[key]||0;if(!n)continue;const k=Math.min(n,CAP),w=n/k;
+      for(let i=0;i<k;i++)H.push({desc:f.desc,pool:f.pool,pid:clip(r.norm(f.pid[0],f.pid[1]),12,97),L:clip(r.norm(f.L,0.04*f.L),50,qlen),slen:clip(r.norm(f.L*1.08,0.06*f.L),60,2000),w})}
+  }
+  let nH=0;const obsH=new Array(NB).fill(0),obsB=new Array(NB).fill(0);
+  for(const h of H){const s=scoreOne(h.pid,h.L,m,ktup,r);Object.assign(h,s);let p=pairP(s.bits,qlen,h.slen);
+    const z=Math.max(zFromP(p),MU-BETA*Math.log(r.exp()));h.z=z;h.p=Math.min(p,pGreater(z));h.E=db.seqs*h.p;h.kind='hom';nH+=h.w;obsH[binOf(z)]+=h.w}
+  const N=db.seqs;
+  // low-complexity query without seg: library sequences of similar biased composition score too high
+  const B=[];let nB=0;
+  if(lowc&&!seg&&key!=='shuffled'){nB=Math.round(lowc.frac*N);const k=Math.min(nB,CAP),w=nB/k;
+    for(let i=0;i<k;i++){const z=MU-BETA*Math.log(r.exp())+lowc.shift_min-lowc.shift_mean*Math.log(1-r()),p=pGreater(z),sl=r.int(200,1600);
+      obsB[binOf(z)]+=w;B.push({E:N*p,w,z,slen:sl,bits:Math.log2(KG*qlen*sl/Math.max(p,1e-300)),kind:'lc',found:true})}}
+  for(let i=0;i<NB;i++){obsH[i]=Math.round(obsH[i]);obsB[i]=Math.round(obsB[i])}
+  const nR=Math.max(0,Math.round(N-nH-nB));
+  const exp=binProbs.map(p=>p*N);
+  const obsR=[];let left=nR,pl=1;for(let i=0;i<NB;i++){const c=i===NB-1?left:r.binom(left,Math.min(1,binProbs[i]/pl));obsR.push(c);left-=c;pl-=binProbs[i]}
+  const obs=obsR.map((c,i)=>c+obsH[i]+obsB[i]);
+  const R=[];let e=0;for(let i=0;i<40;i++){e+=r.exp();const sl=r.int(150,900),p=e/N;
+    R.push({desc:(key==='shuffled'?'shuffled: ':'')+D.rnd[r.int(0,D.rnd.length)],org:D.org[key]||D.all[r.int(0,D.all.length)],slen:sl,E:e,bits:Math.log2(KG*qlen*sl/p),pct:Math.round(r.norm(26,3.5)*10)/10,ov:r.int(40,180),kind:'rand',found:true,w:1})}
+  const hr=RNG(hashStr(db.name+m+ktup+Q.name+'names'));
+  const Bt=B.filter(b=>b.E<50).sort((a,b)=>a.E-b.E).slice(0,150);
+  for(const b of Bt){b.desc=D.bias[hr.int(0,D.bias.length)];b.org=D.org[key]||D.euk[hr.int(0,D.euk.length)];b.pct=Math.round((38+24*hr())*10)/10;b.ov=hr.int(35,120)}
+  const hits=H.filter(h=>h.E<50).sort((a,b)=>a.E-b.E).slice(0,300).concat(Bt,R).sort((a,b)=>a.E-b.E);
+  for(const h of hits){h.opt=toRaw(h.bits,m);if(h.pool&&!h.org)h.org=h.pool[hr.int(0,h.pool.length)]}
+  const nOpt=H.reduce((a,h)=>a+(h.E<50?h.w:0),0)+B.reduce((a,b)=>a+(b.E<50?b.w:0),0)+400;
+  const rate=ktup===2?1.2e11:3.5e10;
+  const time=(0.03+qlen*db.res/rate+nOpt*qlen*450/2e9)*(0.92+0.16*r());
+  let so=0,se=0,co=0,ce=0,ks=0,ksAt=0;for(let i=1;i<NB-1;i++){so+=obs[i];se+=exp[i]}
+  for(let i=1;i<NB-1;i++){co+=obs[i];ce+=exp[i];const d=Math.abs(co/so-ce/se);if(d>ks){ks=d;ksAt=EDGES[i]}}
+  let sig3=0,missed=0,noseed=0,minPct=Infinity,missLo=Infinity,missHi=-Infinity;
+  for(const h of H){if(h.E<1e-3){sig3+=h.w;if(h.pct<minPct)minPct=h.pct}else{missed+=h.w;missLo=Math.min(missLo,h.pid);missHi=Math.max(missHi,h.pid)}if(!h.found)noseed+=h.w}
+  const below=(arr,x)=>arr.reduce((a,h)=>a+(h.E<x?h.w:0),0);
+  const randSig=x=>R.filter(y=>y.E<x).length;
+  const lcSig=Math.round(below(B,1e-3));
+  return {Q,db,m,ktup,seg,qlen,obs,obsH,obsB,exp,hits,nH:Math.round(nH),nB,lcSig,time,ks,ksAt,lam:GF*D.matrices[m].lam*(0.97+0.06*r())*(nB?0.8:1),K:KG*(0.85+0.3*r()),
+    sig3:Math.round(sig3)+lcSig+randSig(1e-3),minPct,missed:Math.round(missed),noseed:Math.round(noseed),missLo,missHi,
+    countBelow:x=>Math.round(below(H,x)+below(B,x))+randSig(x)}
+}
+
+// ---------- formatting ----------
+const fmtE=e=>e<1e-300?'0':(e<0.001||e>=1e4)?e.toExponential(1).replace('e-','e-').replace('e+','e+'):(+e.toPrecision(3)).toString();
+const fmtN=n=>Math.round(n).toLocaleString('en-US');
+const big=n=>n>=1e9?(n/1e9).toPrecision(3).replace(/\.0+$/,'')+' G':n>=1e6?(n/1e6).toPrecision(3).replace(/\.0+$/,'')+' M':n>=1e3?(n/1e3).toPrecision(3).replace(/\.0+$/,'')+' K':String(n);
+const fmtT=t=>t>=100?`${(t/60).toFixed(1)} min`:`${t.toFixed(t<1?3:2)} s`;
+
+// ---------- controls ----------
+const S={q:0,db:4,m:'BLOSUM50',k:2,seg:true};
+const mats=Object.keys(D.matrices);
+function seg(el,items,get,set){el.innerHTML=items.map((it,i)=>`<button type="button" data-i="${i}" aria-pressed="false">${esc(it.label)}</button>`).join('');
+  el.onclick=ev=>{const b=ev.target.closest('button');if(!b)return;set(items[+b.dataset.i].v);update()};
+  return ()=>[...el.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(items[i].v===get())))}
+$('q').innerHTML=D.queries.map((q,i)=>`<button type="button" class="db" data-i="${i}" aria-pressed="false"><span class="n">${esc(q.name.split(' (')[0])}</span><span class="c">${q.len} aa</span><span class="qk">${esc(q.name.slice(q.name.indexOf('(')+1,-1).replace(/, \d+ aa$/,''))}</span></button>`).join('');
+$('q').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;S.q=+b.dataset.i;update()};
+const syncQ=()=>[...$('q').children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===S.q)));
+const syncM=seg($('m'),mats.map(m=>({label:m,v:m})),()=>S.m,v=>S.m=v);
+const syncK=seg($('k'),[{label:'ktup = 1',v:1},{label:'ktup = 2',v:2}],()=>S.k,v=>S.k=v);
+const lmax=Math.log10(Math.max(...D.dbs.map(d=>d.seqs))),lmin=3;
+$('db').innerHTML=D.dbs.map((d,i)=>`<button type="button" class="db" data-i="${i}" aria-pressed="false"><span class="n">${esc(d.name)}</span><span class="c">${big(d.seqs)}</span><span class="b"><i style="width:${(100*(Math.log10(d.seqs)-lmin)/(lmax-lmin)).toFixed(1)}%"></i></span></button>`).join('');
+$('db').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;S.db=+b.dataset.i;update()};
+const syncDB=()=>[...$('db').children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===S.db)));
+for(const id of['ecut','logy','text','truth'])$(id).addEventListener('change',()=>render(false));
+$('segf').addEventListener('change',()=>{S.seg=$('segf').checked;update()});
+
+// ---------- experiments ----------
+const dbi=n=>D.dbs.findIndex(d=>d.name.startsWith(n));
+const EXPS=[
+ {t:'A. Database size',s:'Human → Swiss-Prot → all of UniProtKB',steps:[
+   {set:{q:0,db:dbi('Human'),m:'BLOSUM50',k:2},p:'Start with the human proteome (about 20 thousand sequences). Note the hits with E() < 0.001, the best E() and the scan time.'},
+   {set:{db:dbi('Swissprot')},p:'Now Swiss-Prot, about 28× more sequences. Predict: does the histogram change shape? Does the same kind of hit get a bigger or smaller E()? How much slower is the scan?'},
+   {set:{db:dbi('full UniProtKB')},p:'Now all of UniProtKB, 250 million sequences (not offered on the UVA server). Predict the scan time and what happens to a hit that had E() = 0.001 in the human proteome.'}],
+  a:'The histogram keeps its shape (scores are normalized); it just holds more sequences. E() = number of sequences × P(score), so a hit with E() = 0.001 against human becomes about 0.03 against Swiss-Prot and about 12 against UniProtKB: a significant hit can become non-significant only because the database grew. Scan time grows with the number of residues.'},
+ {t:'B. Which species?',s:'Human → mouse → worm → E. coli',steps:[
+   {set:{q:0,db:dbi('Human'),m:'BLOSUM50',k:2},p:'Human EF-1α against the human proteome. The paralogs here are EEF1A2 (a near copy, used in neurons and muscle), eRF3 (translation termination) and HBS1L (mRNA quality control). Each hit has a one-line description under its name.'},
+   {set:{db:dbi('Mouse')},p:'Predict: how identical will the best mouse hit be? Will the number of significant hits change much?'},
+   {set:{db:dbi('C. elegans')},p:'Predict the % identity of the worm EF-1α (about 600 million years apart).'},
+   {set:{db:dbi('E. coli')},p:'Bacteria have no EF-1α. Their counterpart is EF-Tu (gene tufA), which does the same job: bringing aminoacyl-tRNAs to the ribosome. Predict the best hit, its % identity and its E().'}],
+  a:'Mouse EF-1α is identical to human. Worm EF-1α is about 80% identical. E. coli\'s best hits are EF-Tu (the bacterial counterpart, about 30% identical, E() near 1e-28) and then weaker translation GTPases. Fewer, more distant hits as the taxa move apart.'},
+ {t:'C. Scoring matrix',s:'BLOSUM50 → 62 → 80 on distant hits',track:['lepA','infB','tufA'],steps:[
+   {set:{q:0,db:dbi('E. coli'),m:'BLOSUM50',k:1},p:'All hits here are distant (25–32% identity). Highlighted: tufA (EF-Tu, the bacterial counterpart of EF-1α), lepA (EF4, rescues stalled ribosomes) and infB (IF2, brings the initiator tRNA). All three are translational GTPases that share EF-1α\'s GTP-binding domain. Note their E(), overlap and % identity with BLOSUM50 (deep, about 25% target identity).'},
+   {set:{m:'BLOSUM62'},p:'Predict: will lepA and infB get better or worse E() with BLOSUM62?'},
+   {set:{m:'BLOSUM80'},p:'BLOSUM80 is shallow (about 50% target identity). Predict: longer or shorter alignments? Higher or lower % identity?'},
+   {set:{db:dbi('Human')},p:'Same matrix on the human proteome. Look at EEF1A2 (92% identical): does a shallow matrix hurt close homologs?'}],
+  a:'For distant homologs BLOSUM50 gives the best E(); BLOSUM80 scores the variable regions negatively, so the alignment shrinks to the conserved core: shorter overlap, higher apparent % identity, lower score, larger E(). For close homologs every matrix works, and BLOSUM80 even gives higher bit scores.'},
+ {t:'D. ktup',s:'Speed vs sensitivity',steps:[
+   {set:{q:1,db:dbi('Swissprot'),m:'BLOSUM50',k:1},p:'HSP70 against Swiss-Prot with ktup = 1. Note the scan time and the hits with E() < 0.001.'},
+   {set:{k:2},p:'Predict: how much faster is ktup = 2? Will it find fewer significant hits?'},
+   {set:{q:0,db:dbi('Human'),k:2},truth:true,p:'"Reveal the truth" is on. Look for hits marked "no seed": distant homologs that ktup = 2 never optimized.'}],
+  a:'ktup = 2 is about 2–3× faster and loses little: homologs above 30% identity share many identical residue pairs. The ones it misses are the most distant, whose conserved residues are rarely adjacent; for those, use ktup = 1.'},
+ {t:'E. The control',s:'Shuffled Swiss-Prot: no homologs',steps:[
+   {set:{q:0,db:dbi('Shuffled'),m:'BLOSUM50',k:2},p:'Every sequence is shuffled, so none is related to the query. Predict the histogram and the best E(). Is a hit with E() = 0.5 meaningful?'}],
+  a:'Observed matches expected everywhere; even the >120 bin holds only about as many as expected (~40 in a library this big). The best "hit" has E() ≈ 1, which is what E() means: about one unrelated sequence is expected to score that well.'},
+ {t:'F. A bacterial query',s:'E. coli EF-Tu: home database vs human',track:['TUFM','tufm-1','EEF1A1 ','EEF1A1)','GFM1'],steps:[
+   {set:{q:2,db:dbi('E. coli'),m:'BLOSUM50',k:1},p:'E. coli EF-Tu (tufA), the bacterial counterpart of EF-1α, against its own proteome. Note tufB (a second, near-identical EF-Tu gene) and the distant translational GTPases: selB, lepA (EF4), infB (IF2), fusA (EF-G).'},
+   {set:{db:dbi('Human')},p:'Predict: which human protein will be the best hit, and why would it beat cytosolic EF-1α? Hint: where in a human cell do bacteria-like ribosomes work?'},
+   {set:{db:dbi('C. elegans')},p:'Predict: will the worm\'s best hit be the same kind of protein? More or less identical than in human?'},
+   {set:{db:dbi('Human'),m:'BLOSUM80',k:2},p:'Back to human, now with BLOSUM80 and ktup = 2. Predict what happens to the distant hits (EF-1α, GFM1): E(), overlap, % identity.'}],
+  a:'The best human hit is mitochondrial EF-Tu (TUFM, about 55% identical): mitochondria descend from bacteria and still use a bacterial-type translation system. Cytosolic EF-1α is only about 30% identical. With BLOSUM80 and ktup = 2 the distant alignments shrink and the weakest significant hits lose about two orders of magnitude in E().'},
+ {t:'G. An orphan query',s:'Yeast MDF1, a de novo gene',steps:[
+   {set:{q:3,db:dbi('Yeast'),m:'BLOSUM50',k:2},p:'MDF1 arose from non-coding DNA in the S. cerevisiae lineage. Against the yeast proteome, predict the hit list: how many significant hits besides MDF1 itself?'},
+   {set:{db:dbi('Human')},p:'Now the human proteome. Predict the histogram and the top E(). Will FASTA still list "best scores"? Is the top one a homolog?'},
+   {set:{db:dbi('Swissprot')},p:'Swiss-Prot holds MDF1 itself plus proteins from thousands of species. Predict: any significant hit besides the query?'}],
+  a:'In yeast and Swiss-Prot the only significant hit is MDF1 itself; everything else follows the expected curve with top E() between about 0.05 and 2. There is always a top hit; it is not always a real hit. Judge by E(), not by rank or % identity (short random alignments often show 25–35% identity).'},
+ {t:'H. Low complexity',s:'The seg filter, before BLAST in 3.2',steps:[
+   {set:{q:4,db:dbi('Swissprot'),m:'BLOSUM50',k:2,seg:true},p:'Human MED15 has long glutamine-rich, disordered regions (its old name, PCQAP, means PC2 glutamine/Q-rich-associated protein). Searched with seg on (the server default). Note the hits with E() < 0.001 and the right tail of the histogram.'},
+   {set:{seg:false},p:'Now seg is off. Predict: what happens to the tail and to the number of significant hits? Are the new hits homologs? Look at their overlap and % identity.'},
+   {set:{seg:false},truth:true,p:'"Reveal the truth" is on. Which significant hits are real orthologs, and which only share composition?'}],
+  a:'Without seg, about a hundred unrelated proteins (Q- or P-rich, mucin-like, formins) reach E() < 0.001 with short, highly "identical" alignments: they share composition, not ancestry. The tail rises above the expected curve. With seg on, the real orthologs stay and the false positives go. BLAST\'s low-complexity filter (Discussion 3.2) does the same job.'}];
+$('exps').innerHTML=EXPS.map((e,i)=>`<button type="button" class="exp" data-i="${i}" title="${esc(e.s)}">${esc(e.t)}</button>`).join('');
+let X=null;
+$('exps').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;X={i:+b.dataset.i,s:0};go()};
+function go(){const e=EXPS[X.i],st=e.steps[X.s];S.seg=true;for(let j=0;j<=X.s;j++)Object.assign(S,e.steps[j].set);$('truth').checked=!!st.truth;
+  $('story').classList.add('on');$('pick').classList.add('off');$('storyt').innerHTML=`<b>${esc(e.t)}</b> · step ${X.s+1} of ${e.steps.length}<br>${esc(st.p)}`;
+  $('storya').textContent=e.a;$('storya').classList.remove('on');$('sans').style.display=X.s===e.steps.length-1?'':'none';
+  $('snext').style.display=X.s<e.steps.length-1?'':'none';$('sback').style.display=X.s>0?'':'none';update()}
+$('snext').onclick=()=>{X.s++;go()};$('sback').onclick=()=>{X.s--;go()};
+$('sans').onclick=()=>$('storya').classList.toggle('on');
+$('sx').onclick=()=>{X=null;$('story').classList.remove('on');$('pick').classList.remove('off');render(false)};
+
+// ---------- log ----------
+let LOG=[];try{LOG=JSON.parse(localStorage.getItem('fastasim-log2')||'[]')}catch(_){}
+const COLS=['Query','Database','Sequences','Residues','Matrix','ktup','seg','z>120 (n)','Hits E()<0.001','Best E()','Lowest %id, E()<0.001','Scan time (s)'];
+function logRun(R){const row=[R.Q.short,R.db.name,R.db.seqs,R.db.res,R.m,R.ktup,R.seg?'on':'off',R.obs[NB-1],R.sig3,fmtE(R.hits[0]?.E??1),isFinite(R.minPct)?R.minPct:'',+R.time.toFixed(3)];
+  const k=row.slice(0,7).join('|');if(LOG.length&&LOG[LOG.length-1].slice(0,7).join('|')===k)return;
+  LOG.push(row);try{localStorage.setItem('fastasim-log2',JSON.stringify(LOG))}catch(_){}$('logn').textContent=`${LOG.length} search${LOG.length===1?'':'es'} logged.`}
+$('showlog').onclick=()=>{$('logt').innerHTML=`<thead><tr>${COLS.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${LOG.map(r=>`<tr>${r.map(v=>`<td>${esc(typeof v==='number'&&v>=1e4?fmtN(v):v)}</td>`).join('')}</tr>`).join('')}</tbody>`;$('logdlg').classList.add('on');$('closelog').focus()};
+$('closelog').onclick=()=>$('logdlg').classList.remove('on');
+$('logdlg').onclick=e=>{if(e.target.id==='logdlg')$('logdlg').classList.remove('on')};
+addEventListener('keydown',e=>{if(e.key==='Escape')$('logdlg').classList.remove('on')});
+$('copylog').onclick=async()=>{const t=[COLS,...LOG].map(r=>r.join('\t')).join('\n');try{await navigator.clipboard.writeText(t);$('copylog').textContent='Copied'}catch(_){$('copylog').textContent='Copy blocked: select the table'}setTimeout(()=>$('copylog').textContent='Copy as table',1800)};
+$('clrlog').onclick=()=>{LOG=[];try{localStorage.removeItem('fastasim-log2')}catch(_){}$('logn').textContent='Log cleared.'};
+if(LOG.length)$('logn').textContent=`${LOG.length} searches logged.`;
+
+// ---------- rendering ----------
+let R=null,P=null;
+function update(){syncQ();syncM();syncK();syncDB();$('segf').checked=S.seg;const n=simulate(S.q,S.db,S.m,S.k,S.seg);if(R)P=R;R=n;logRun(R);render(true)}
+
+function figs(){const f=[
+  ['Library sequences',big(R.db.seqs),P&&P.db!==R.db?`was ${big(P.db.seqs)}`:R.db.kind],
+  ['Library residues',big(R.db.res),P&&P.db!==R.db?`was ${big(P.db.res)}`:''],
+  ['In the >120 bin',fmtN(R.obs[NB-1]),`expected ${fmtN(R.exp[NB-1])}`],
+  ['Hits E() < 0.001',fmtN(R.sig3),P?`was ${fmtN(P.sig3)}`:''],
+  ['Lowest %id, E() < 0.001',isFinite(R.minPct)?R.minPct.toFixed(1)+'%':'none',P?`was ${isFinite(P.minPct)?P.minPct.toFixed(1)+'%':'none'}`:''],
+  ['Scan time',fmtT(R.time),P?`was ${fmtT(P.time)}`:'']];
+  $('figs').innerHTML=f.map(([k,v,w])=>`<div class="fig"><div class="k">${esc(k)}</div><div class="v">${esc(v)}</div><div class="w">${esc(w)}</div></div>`).join('')}
+
+function header(){const M=D.matrices[R.m];
+  $('hdr').textContent=[`FASTA (simulated, fasta36-style)`,`Query: ${R.Q.short} - ${R.qlen} aa`,`Library: ${R.db.name}`,`  ${fmtN(R.db.res)} residues in ${fmtN(R.db.seqs)} sequences`,
+  `Statistics: (shuffled [500]) MLE statistics: Lambda= ${R.lam.toFixed(3)};  K=${R.K.toFixed(4)}`,` Kolmogorov-Smirnov statistic: ${R.ks.toFixed(4)} (N=29) at ${R.ksAt}`,
+  `Parameters: ${R.m.replace('BLOSUM','BL')} matrix (${M.ms}), open/ext: ${M.gap[0]}/${M.gap[1]}`,`  ktup: ${R.ktup}, E-opt: 0.2, width: 16`,`  low complexity (seg): ${R.seg?'excluded':'NOT excluded'}`,`Scan time: ${R.time.toFixed(3)} s`].join('\n');
+  $('ctitle').textContent=`${R.Q.short} vs ${R.db.name}, ${R.m}, ktup ${R.ktup}${R.seg?'':', seg off'}`}
+
+function textHist(){const W=50,per=Math.max(1,Math.ceil(Math.max(...R.obs.slice(1,-1),...R.exp.slice(1,-1))/W));
+  const L=['  opt      E()'];LABELS.forEach((lab,i)=>{const n=Math.round(R.obs[i]/per),s=Math.round(R.exp[i]/per);let b='='.repeat(n).split('');
+    if(s>0){if(s<=b.length)b[s-1]='*';else b=b.concat(' '.repeat(s-b.length-1).split(''),['*'])}let bar=b.join('');if(bar.length>W)bar=bar.slice(0,W)+'+';
+    L.push(`${lab.padStart(5)} ${fmtN(R.obs[i]).padStart(11)} ${fmtN(R.exp[i]).padStart(11)}:${bar}${i===1?`   one = represents ${fmtN(per)} library sequences`:''}`)});
+  $('txt').textContent=L.join('\n')}
+
+function draw(){const svg=$('svg'),w=svg.clientWidth,h=svg.clientHeight;if(!w)return;const truth=$('truth').checked,logy=$('logy').checked;
+  const css=getComputedStyle(document.body);const padL=66,padR=10,padT=10,padB=44,iw=w-padL-padR,ih=h-padT-padB;
+  const ymax=Math.max(...R.obs,...R.exp)*(logy?3:1.08);const y=v=>{const t=logy?Math.log10(1+v)/Math.log10(1+ymax):v/ymax;return padT+ih*(1-t)};
+  const bw=iw/NB,x=i=>padL+i*bw;let s='';
+  const ticks=logy?[0,...[1,10,100,1e3,1e4,1e5,1e6,1e7,1e8].filter(t=>t<=ymax)]:[0,.25,.5,.75,1].map(f=>Math.round(f*ymax/1.08));
+  for(const t of ticks){s+=`<line x1="${padL}" x2="${w-padR}" y1="${y(t)}" y2="${y(t)}" stroke="var(--line)" stroke-width="1"/><text x="${padL-6}" y="${y(t)+4}" text-anchor="end">${t>=1e3?big(t).replace(' ',''):t}</text>`}
+  s+=`<text x="${padL+iw/2}" y="${h-4}" text-anchor="middle" style="fill:var(--ink);font-weight:500">Normalized similarity score (z-score bin)</text>`;
+  s+=`<text transform="translate(14,${padT+ih/2}) rotate(-90)" text-anchor="middle" style="fill:var(--ink);font-weight:500">Library sequences${logy?' (log scale)':''}</text>`;
+  for(let i=0;i<NB;i++){const o=R.obs[i],hh=truth?R.obsH[i]:0,bb=truth?R.obsB[i]:0,rr=o-hh-bb,bx=x(i)+1,bwid=Math.max(1,bw-2);
+    if(rr>0)s+=`<rect x="${bx}" y="${y(rr)}" width="${bwid}" height="${y(0)-y(rr)}" fill="var(--bar)"/>`;
+    if(bb>0)s+=`<rect x="${bx}" y="${y(rr+bb)}" width="${bwid}" height="${y(rr)-y(rr+bb)}" fill="var(--lc)"/>`;
+    if(hh>0)s+=`<rect x="${bx}" y="${y(o)}" width="${bwid}" height="${y(rr+bb)-y(o)}" fill="var(--hom)"/>`}
+  s+=`<polyline fill="none" stroke="var(--exp)" stroke-width="1.6" points="${R.exp.map((e,i)=>`${x(i)+bw/2},${y(e)}`).join(' ')}"/>`;
+  if(bw>7)s+=R.exp.map((e,i)=>`<text x="${x(i)+bw/2}" y="${y(e)+4}" text-anchor="middle" style="fill:var(--exp);font-size:11px">*</text>`).join('');
+  LABELS.forEach((l,i)=>{if(i===0||i===NB-1||(i%5===0&&i<NB-3))s+=`<text x="${x(i)+bw/2}" y="${padT+ih+16}" text-anchor="middle">${l}</text>`});
+  s+=`<rect id="hit" x="${padL}" y="${padT}" width="${iw}" height="${ih}" fill="transparent"/>`;
+  svg.innerHTML=s;
+  const hit=$('hit'),tip=$('tip');
+  hit.onpointermove=ev=>{const rc=svg.getBoundingClientRect(),i=clip(Math.floor((ev.clientX-rc.left-padL)/bw),0,NB-1);
+    tip.textContent=`bin ${LABELS[i]}: observed ${fmtN(R.obs[i])}, expected ${fmtN(R.exp[i])}${truth&&R.obsH[i]?`, homologs ${fmtN(R.obsH[i])}`:''}${truth&&R.obsB[i]?`, low-complexity ${fmtN(R.obsB[i])}`:''}`;
+    tip.style.display='block';const pr=svg.parentElement.getBoundingClientRect();let lx=ev.clientX-pr.left+12;if(lx+tip.offsetWidth>pr.width)lx-=tip.offsetWidth+24;tip.style.left=lx+'px';tip.style.top=(ev.clientY-pr.top-34)+'px'};
+  hit.onpointerleave=()=>tip.style.display='none'}
+const ro=new ResizeObserver(()=>R&&draw());ro.observe($('svg'));
+
+const GL=D.gloss.map(([p,n])=>[new RegExp(p,'i'),n]);
+const whatIs=d=>{for(const [rx,n] of GL)if(rx.test(d))return n;return ''};
+function table(){const ecut=+$('ecut').value,truth=$('truth').checked,track=X&&EXPS[X.i].track||[];
+  const rows=R.hits.filter(h=>h.E<ecut).slice(0,30);const total=R.countBelow(ecut);
+  $('hcap').textContent=`${fmtN(total)} library sequences with E() < ${ecut}; showing ${rows.length}. E() = expected number of unrelated sequences scoring this well in this database.`;
+  const th=['#','Description','Organism','len','%id','overlap','opt','bits','E()'];if(truth)th.push('Truth');
+  $('tbl').innerHTML=`<thead><tr>${th.map((t,i)=>`<th class="${i>2&&i<9?'num':''}">${t}</th>`).join('')}</tr></thead><tbody>${rows.map((h,i)=>{
+    const tr=track.some(t=>h.desc.toLowerCase().includes(t.toLowerCase()));
+    const tag=!truth?'':`<td>${h.kind==='rand'?'<span class="tag no">unrelated</span>':h.kind==='lc'?'<span class="tag lc">unrelated, low complexity</span>':h.found?'<span class="tag">homolog</span>':'<span class="tag miss">homolog, no seed</span>'}</td>`;
+    return `<tr class="${tr?'track':''} ${truth&&h.kind!=='hom'?'rand':''}"><td>${i+1}</td><td>${esc(h.desc)}${(()=>{const n=h.kind==='hom'?whatIs(h.desc):'';return n?`<div class="gl">${esc(n)}</div>`:''})()}</td><td><i>${esc(h.org)}</i></td><td class="num">${h.slen|0}</td><td class="num">${h.pct.toFixed(1)}</td><td class="num">${h.ov}</td><td class="num">${h.opt}</td><td class="num">${h.bits.toFixed(1)}</td><td class="num"><b>${fmtE(h.E)}</b></td>${tag}</tr>`}).join('')}</tbody>`;
+  if(truth){let m=R.nH?`True homologs in this database: ${fmtN(R.nH)}. Missed at E() ≥ 0.001: ${fmtN(R.missed)}${R.missed?` (${R.missLo.toFixed(0)}–${R.missHi.toFixed(0)}% identity)`:''}.${R.ktup===2?` Never optimized for lack of a ktup = 2 seed: ${fmtN(R.noseed)}.`:''}`:'This library holds no homologs of the query.';
+    if(R.nB)m+=` Unrelated low-complexity sequences with E() < 0.001 (false positives because seg is off): ${fmtN(R.lcSig)}.`;
+    $('hcap').textContent+=' '+m}}
+
+function render(){const t=$('text').checked;$('svg').style.display=t?'none':'block';$('txt').style.display=t?'block':'none';
+  $('khom').style.display=$('truth').checked?'flex':'none';$('klc').style.display=$('truth').checked&&R.nB?'flex':'none';figs();header();if(t)textHist();else draw();table()}
+
+if(innerWidth<1150)$('hdrd').open=false;
+update();
+}
+</script>
+</body>
+</html>
